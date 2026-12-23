@@ -103,6 +103,10 @@ a,button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .nd{fill:var(--n2);stroke:rgba(150,180,230,.5);stroke-width:1.5}
 .ndy{fill:var(--y)}
 .pt{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 12px 2px rgba(255,255,255,.6);opacity:.5}
+.pus{position:absolute;inset:-60px 0 0}
+.pu{position:absolute;left:calc(var(--x)*var(--k)*1px + var(--ox));top:calc(var(--y0)*var(--k)*1px + var(--oy));width:calc((var(--l) + 1.6)*var(--k)*1px);height:calc(9px*var(--k));margin-top:calc(-4.5px*var(--k));overflow:hidden;transform-origin:0 50%;transform:rotate(var(--r))}
+.pu i{position:absolute;left:0;top:0;width:calc(139px*var(--k));height:100%;border-radius:9px;background:rgba(255,194,14,.22);transform:translateX(-101%)}
+.pu i::before{content:"";position:absolute;inset:calc(3.4px*var(--k));border-radius:9px;background:var(--y)}
 .grain{position:absolute;inset:0;opacity:.06;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='256' height='256' filter='url(%23g)'/%3E%3C/svg%3E")}
 .hfade{position:absolute;inset:auto 0 0;height:320px;background:linear-gradient(180deg,transparent,rgba(22,57,106,.92))}
 .hin{position:relative;width:100%;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:48px;padding-top:170px;padding-bottom:168px}
@@ -348,9 +352,11 @@ to{scale:1 1}
 .b2{animation-duration:21s;animation-direction:alternate-reverse}
 .b3{animation-duration:13s}
 .pl{animation:flow 8s linear infinite}
+@keyframes run{from{transform:translateX(calc(var(--a)*var(--k)*1px))}to{transform:translateX(calc(var(--b)*var(--k)*1px))}}
+.pu i{animation:run 8s linear infinite}
 .pt{animation:tw 5s ease-in-out infinite}
 .mq-t{animation:mq 36s linear infinite}
-.rest .blob,.rest .pl,.rest .pt,.rest .mq-t{animation-play-state:paused}
+.rest .blob,.rest .pl,.rest .pu i,.rest .pt,.rest .mq-t{animation-play-state:paused}
 .mpanel{animation:mp .22s cubic-bezier(.2,.8,.2,1)}
 @supports (animation-timeline:view()){
 /* measured in screen heights, not in the block's own height: every block is fully visible before its top reaches mid-screen */
@@ -768,6 +774,30 @@ if(seen&&(still||!(window.CSS&&CSS.supports('animation-timeline:view()')))){var 
   new IntersectionObserver(function(en){bar.classList.toggle('off',en[en.length-1].isIntersecting)},{rootMargin:'-76px 0px 0px'}).observe(d.querySelector('.hbtns'))}
 
 if(still)return;
+
+/* hero lights: every straight piece of a line is a small window with a light sliding through it (transform only) */
+(function lights(){
+  var svg=d.querySelector('.circ'),box=svg.parentNode,lay=d.createElement('div'),segs=[];lay.className='pus';
+  each('.circ .pl',function(p){
+    if(!p.classList.contains('plg')){
+      var x=0,y=0,run=0;
+      p.getAttribute('d').replace(/([MHVl])([^MHVl]*)/g,function(_,c,a){
+        var n=a.match(/-?\d+/g).map(Number),X=x,Y=y;
+        if(c==='M'){x=n[0];y=n[1];return}
+        if(c==='H')x=n[0];else if(c==='V')y=n[0];else{x+=n[0];y+=n[1]}
+        var l=Math.hypot(x-X,y-Y),w=d.createElement('span'),i=d.createElement('i');
+        w.className='pu'+(p.classList.contains('wide')?' wide':'');
+        w.style.cssText='--x:'+X+';--y0:'+Y+';--l:'+l.toFixed(2)+';--r:'+(Math.atan2(y-Y,x-X)*180/Math.PI).toFixed(3)+'deg;--a:'+(-139-run).toFixed(2)+';--b:'+(2591-run).toFixed(2);
+        i.style.animationDuration=p.style.animationDuration;i.style.animationDelay=p.style.animationDelay;
+        w.appendChild(i);lay.appendChild(w);segs.push([w,Math.min(X,x),Math.max(X,x),Math.min(Y,y),Math.max(Y,y)]);run+=l})}
+    p.remove()});
+  function fit(){
+    var W=lay.clientWidth,H=lay.clientHeight,k=Math.max(W/1440,H/900),ox=(W-1440*k)/2,oy=(H-900*k)/2;
+    lay.style.setProperty('--k',k.toFixed(4));lay.style.setProperty('--ox',ox.toFixed(1)+'px');lay.style.setProperty('--oy',oy.toFixed(1)+'px');
+    segs.forEach(function(s){s[0].hidden=s[2]*k+ox<-9||s[1]*k+ox>W+9||s[4]*k+oy<-9||s[3]*k+oy>H+9})}
+  svg.after(lay);fit();
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(box);else addEventListener('resize',fit);
+})();
 
 /* endless animations rest while their block is off screen */
 if(seen){var rest=new IntersectionObserver(function(en){en.forEach(function(x){x.target.classList.toggle('rest',!x.isIntersecting)})},{rootMargin:'60px 0px'});
